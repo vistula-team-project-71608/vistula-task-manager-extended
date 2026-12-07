@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager Extended</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+    <header>
+        <h1>Task Manager Extended</h1>
+        <p class="muted">Student ID: <span id="student-id">71608</span></p>
+        <nav>
+            <a href="statistics.html" id="statistics-link">Statistics</a>
+            <a href="info.json">info.json</a>
+        </nav>
+    </header>
+
+    <p id="status-message" role="status"></p>
+
+    <!-- Categories -->
+    <section class="card">
+        <h2>Categories</h2>
+        <ul id="category-list" class="chips"></ul>
+        <form id="category-form" class="row">
+            <input type="text" id="category-name" placeholder="New category name" required>
+            <button type="submit">Add category</button>
+        </form>
+    </section>
+
+    <!-- Create / edit task -->
+    <section class="card">
+        <h2 id="form-heading">Add task</h2>
+        <form id="task-form">
+            <input type="text" id="task-title" placeholder="Task title" required>
+            <input type="text" id="task-description" placeholder="Description (optional)">
+            <select id="task-category" required></select>
+            <div class="row">
+                <button type="submit" id="task-submit">Add task</button>
+                <button type="button" id="cancel-edit" class="secondary" hidden>Cancel</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Filters + list -->
+    <section class="card">
+        <h2>Tasks</h2>
+        <div class="row filters">
+            <label>Category
+                <select id="filter-category">
+                    <option value="">All categories</option>
+                </select>
+            </label>
+            <label>Status
+                <select id="filter-status">
+                    <option value="">All</option>
+                    <option value="false">Incomplete</option>
+                    <option value="true">Completed</option>
+                </select>
+            </label>
+        </div>
+        <ul id="task-list"></ul>
+    </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
