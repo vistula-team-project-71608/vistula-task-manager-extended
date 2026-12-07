@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Task Statistics | Task Manager Extended</title>
+  <link rel="stylesheet" href="./style.css">
+  <style>
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+    .metrics dd { margin: 4px 0 0; font-size: 1.65rem; font-weight: 700; }
+    .category-totals { width: 100%; border-collapse: collapse; }
+    .category-totals th, .category-totals td { padding: .5rem; border-bottom: 1px solid #dce1e8; text-align: left; overflow-wrap: anywhere; }
+    .category-totals th:last-child, .category-totals td:last-child { text-align: right; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Task Statistics</h1>
+    <p class="muted">Implemented by student <strong>72709</strong></p>
+    <nav aria-label="Main navigation"><a href="./">Tasks</a></nav>
+  </header>
+
+  <button id="refresh-statistics" type="button">Refresh Statistics</button>
+  <p id="status-message" role="status">Loading statistics…</p>
+
+  <section class="card" id="totals" aria-labelledby="totals-heading" hidden>
+    <h2 id="totals-heading">Overview</h2>
+    <dl class="metrics">
+      <div><dt>Total tasks</dt><dd id="total"></dd></div>
+      <div><dt>Completed tasks</dt><dd id="completed"></dd></div>
+      <div><dt>Incomplete tasks</dt><dd id="incomplete"></dd></div>
+      <div><dt>Percentage completed</dt><dd id="percentage"></dd></div>
+    </dl>
+  </section>
+
+  <section class="card" id="breakdown" aria-labelledby="categories-heading" hidden>
+    <h2 id="categories-heading">Tasks by category</h2>
+    <p id="empty-categories" hidden>No categories yet.</p>
+    <table class="category-totals" id="category-table">
+      <thead><tr><th scope="col">Category</th><th scope="col">Tasks</th></tr></thead>
+      <tbody id="category-counts"></tbody>
+    </table>
+  </section>
+</main>
+
+<script type="module">
+  const element = (id) => document.getElementById(id);
+  const status = element("status-message");
+  const refresh = element("refresh-statistics");
+  const countsFormat = new Intl.NumberFormat("en");
+  const percentFormat = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 1 });
+
+  async function getConfig() {
+    const response = await fetch("./config.json", { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not load config.json.");
+    const config = await response.json();
+    if (!config.supabaseUrl || !config.supabasePublishableKey) {
+      throw new Error("The Supabase configuration is incomplete.");
+    }
+    return config;
+  }
+
+  async function getRows(config, table, columns) {
+    const url = new URL("/rest/v1/" + table, config.supabaseUrl);
+    url.searchParams.set("select", columns);
+    url.searchParams.set("order", "id.asc");
+    url.searchParams.set("limit", "250");
+    const rows = [];
+
+    while (true) {
+      url.searchParams.set("offset", String(rows.length));
+      const response = await fetch(url, {
+        headers: { apikey: config.supabasePublishableKey },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("Could not load " + table + " (HTTP " + response.status + ").");
+      const page = await response.json();
+      if (page.length === 0) return rows;
+      rows.push(...page);
+    }
+  }
+
+  function renderStatistics(tasks, categories) {
+    const counts = new Map(categories.map(({ id }) => [id, 0]));
+    let completed = 0;
+    for (const task of tasks) {
+      if (task.completed) completed += 1;
+      counts.set(task.category_id, (counts.get(task.category_id) ?? 0) + 1);
+    }
+
+    element("total").textContent = countsFormat.format(tasks.length);
+    element("completed").textContent = countsFormat.format(completed);
+    element("incomplete").textContent = countsFormat.format(tasks.length - completed);
+    element("percentage").textContent = percentFormat.format(tasks.length ? completed / tasks.length : 0);
+
+    const rows = categories.map(({ id, name }) => {
+      const row = document.createElement("tr");
+      const label = document.createElement("th");
+      const count = document.createElement("td");
+      label.scope = "row";
+      label.textContent = name;
+      count.textContent = countsFormat.format(counts.get(id));
+      row.append(label, count);
+      return row;
+    });
+    element("category-counts").replaceChildren(...rows);
+    element("category-table").hidden = !rows.length;
+    element("empty-categories").hidden = Boolean(rows.length);
+    element("totals").hidden = false;
+    element("breakdown").hidden = false;
+  }
+
+  async function loadStatistics() {
+    refresh.disabled = true;
+    status.classList.remove("error");
+    status.textContent = "Loading statistics…";
+    try {
+      const config = await getConfig();
+      const [tasks, categories] = await Promise.all([
+        getRows(config, "tasks", "id,completed,category_id"),
+        getRows(config, "categories", "id,name")
+      ]);
+      renderStatistics(tasks, categories);
+      status.textContent = "Statistics updated.";
+    } catch (error) {
+      const previous = element("totals").hidden ? "" : "Showing the last successful refresh. ";
+      status.classList.add("error");
+      status.textContent = previous + error.message;
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+
+  refresh.addEventListener("click", loadStatistics);
+  void loadStatistics();
+</script>
+</body>
+</html>
