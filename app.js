@@ -124,9 +124,13 @@ function buildTaskQuery() {
     return query;
 }
 
+let loadCounter = 0; // protects against an older response overwriting a newer one
+
 async function loadTasks() {
+    const thisLoad = ++loadCounter;
     try {
         const tasks = await api(buildTaskQuery());
+        if (thisLoad !== loadCounter) return; // a newer request was started meanwhile
         taskList.replaceChildren();
 
         if (tasks.length === 0) {
