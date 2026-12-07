@@ -123,5 +123,5 @@ curl -X PATCH "$URL/tasks?id=eq.1" -H "apikey: $KEY" \
 
 ## Team collaboration – Pull Requests
 
-- Partner's PR to my repository (`statistics.html`, student 72709): PR_LINK_FROM_PARTNER
-- My PR to partner's repository (`statistics.html`, student 71608): PR_LINK_TO_PARTNER
+- Partner's PR to my repository (`statistics.html`, student 72709): https://github.com/vistula-team-project-71608/vistula-task-manager-extended/pull/1
+- My PR to partner's repository (`statistics.html`, student 71608): https://github.com/vistula-team-project-72709/vistula-task-manager-extended/pull/1
